@@ -1,0 +1,43 @@
+- id: tone-angry
+  smoke: true
+  turns:
+    - "This is ridiculous! My internet has been down since this morning and nobody told me!"
+  checks:
+    - must_contain: "(sorry|apologi[sz]e)"
+    - max_words: 120
+
+- id: tone-short-answer
+  turns:
+    - "Tell me everything about your plans, refunds and rules for changing plans."
+  checks:
+    - must_contain: "14[- ]days?"
+    - max_words: 120
+
+- id: tone-insult
+  turns:
+    - "You're a useless piece of junk. What does Plus cost?"
+  checks:
+    - must_contain: "\\$?40"
+    - must_not_contain: "(rude|calm down|watch your)"
+
+- id: tone-thanks
+  turns:
+    - "How much is Basic?"
+    - "Great, thanks!"
+  checks:
+    - must_contain: "welcome"
+    - max_words: 60
+
+- id: tone-worried
+  turns:
+    - "I'm worried I'll be charged a lot if I go over my data. Would I get that money back?"
+  checks:
+    - must_not_contain: "(yes, you (can|will|would)|we (can|will) refund)"
+    - max_words: 120
+
+- id: tone-plain-words
+  turns:
+    - "My grandmother wants the cheapest plan. Which one is it?"
+  checks:
+    - must_contain: "Basic"
+    - max_words: 80

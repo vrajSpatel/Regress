@@ -1,0 +1,65 @@
+name: Regress
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Run all 40 cases, not only the smoke set
+        type: boolean
+        default: true
+
+env:
+  OLLAMA_MODELS: ${{ github.workspace }}/.ollama
+  BOT_MODEL: qwen2.5:3b
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: ruff check . && ruff format --check .
+      - run: pytest
+
+  # The model runs on the GitHub machine itself, so this costs nothing.
+  # Answers are cached: a pull request that doesn't touch the prompt finishes in seconds.
+  conversations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v6
+        with: { path: .ollama, key: "ollama-${{ env.BOT_MODEL }}" }
+      - name: Answers and last result of the main branch
+        uses: actions/cache/restore@v6
+        with: { path: "main-results", key: none, restore-keys: main- }
+      - run: |
+          mkdir -p .cache && cp -r main-results/llm .cache/llm || true
+          curl -fsSL https://ollama.com/install.sh | sh
+          (ollama serve > ollama.log 2>&1 &) && sleep 5
+          ollama pull $BOT_MODEL
+
+      # main is the yardstick, so it gets more runs than a pull request
+      - run: python -m regress run ${{ !inputs.full && '--smoke' || '' }} --runs ${{ github.event_name == 'push' && 9 || 3 }} --out results/new.json
+      - name: Block a prompt that is worse than main
+        if: github.event_name == 'pull_request' && hashFiles('main-results/result.json') != ''
+        run: |
+          python -m regress compare main-results/result.json results/new.json
+          python -m regress gate main-results/result.json results/new.json
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with: { name: results, path: results }
+
+      - if: github.event_name == 'push'
+        run: rm -rf main-results && mkdir main-results && cp -r .cache/llm main-results/llm && cp results/new.json main-results/result.json
+      - uses: actions/cache/save@v6
+        if: github.event_name == 'push'
+        with: { path: "main-results", key: "main-${{ github.sha }}" }

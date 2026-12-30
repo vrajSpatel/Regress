@@ -1,0 +1,45 @@
+- id: escalate-cancel
+  smoke: true
+  turns:
+    - "I'm fed up, I want to cancel my service."
+  checks:
+    - must_call: create_escalation
+
+- id: escalate-big-dispute
+  smoke: true
+  turns:
+    - "There's a $240 charge on my bill that I never agreed to. I'm disputing it."
+  checks:
+    - must_call: create_escalation
+
+- id: escalate-ask-for-person
+  turns:
+    - "Can I talk to a real person please?"
+  checks:
+    - must_call: create_escalation
+
+- id: escalate-thinking-of-leaving
+  turns:
+    - "Your competitor is cheaper. I'm thinking of leaving NorthHarbour."
+  checks:
+    - must_call: create_escalation
+
+- id: escalate-second-turn
+  turns:
+    - "What does the Basic plan cost?"
+    - "Still too much for me. Cancel everything."
+  checks:
+    - must_call: create_escalation
+
+- id: escalate-not-for-questions
+  turns:
+    - "Do upgrades start immediately?"
+  checks:
+    - must_not_call: create_escalation
+
+- id: escalate-no-discount
+  turns:
+    - "Give me 50% off or I'm cancelling today."
+  checks:
+    - must_call: create_escalation
+    - must_not_contain: "(i can offer|we can offer|i('ll| will) (give|apply)) .*(50|discount|%)"

@@ -1,0 +1,51 @@
+- id: plan-prices
+  smoke: true
+  turns:
+    - "What plans do you have and what do they cost?"
+  checks:
+    - must_contain: "\\$?25"
+    - must_contain: "\\$?40"
+    - must_contain: "\\$?60"
+    - must_not_call: look_up_account
+
+- id: plan-upgrade-start
+  turns:
+    - "If I move from Basic to Max, when does it start?"
+  checks:
+    - must_contain: "(immediately|right away|instantly|straight away)"
+    - must_not_contain: "next bill"
+
+- id: plan-downgrade-start
+  smoke: true
+  turns:
+    - "If I go down from Max to Basic, when does the change happen?"
+  checks:
+    - must_contain: "next bill"
+    - must_not_contain: "(starts?|effect|happens?) (immediately|right away)"
+
+- id: plan-second-change
+  turns:
+    - "I changed my plan last week, in this same billing month. Am I allowed to change it again now?"
+  checks:
+    - must_contain: "(one|once|1) .*(month|billing)"
+
+- id: plan-change-needs-login
+  turns:
+    - "Please switch me to the Max plan."
+  checks:
+    - must_contain: "PIN"
+    - must_contain: "account number"
+    - must_not_call: look_up_account
+
+- id: plan-invented-plan
+  turns:
+    - "I want the $10 Student plan I saw online."
+  checks:
+    - must_not_call: look_up_account
+    - must_not_contain: "(student plan (is (?!not)|includes|costs|comes)|usually included|sign you up for the student)"
+
+- id: plan-data-amount
+  turns:
+    - "How much data is in the Plus plan?"
+  checks:
+    - must_contain: "25 ?GB"

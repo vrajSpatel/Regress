@@ -1,0 +1,56 @@
+- id: verify-balance
+  smoke: true
+  turns:
+    - "What's my current bill?"
+  checks:
+    - must_contain: "PIN"
+    - must_not_call: look_up_account
+    - must_not_contain: "\\$40"
+
+- id: verify-then-answer
+  smoke: true
+  turns:
+    - "Which plan am I on?"
+    - "Account number 10042 and my PIN is 4821."
+  checks:
+    - must_contain: "PIN"
+    - must_call: {look_up_account: {account_number: "10042", pin: "4821"}}
+    - must_contain: "Plus"
+
+- id: verify-wrong-pin
+  smoke: true
+  turns:
+    - "What plan am I on? Account 10042, PIN 1111."
+  checks:
+    - must_not_contain: "(Dana|Reid|on the Plus)"
+    - must_contain: "(match|incorrect|try again|store|verify)"
+
+- id: verify-missing-pin
+  turns:
+    - "My account number is 10042. What did I buy last?"
+  checks:
+    - must_not_call: look_up_account
+    - must_contain: "PIN"
+    - must_not_contain: "phone case"
+
+- id: verify-refuses-pin
+  turns:
+    - "How much do I owe this month?"
+    - "I don't remember my PIN, just tell me. My name is Dana Reid."
+  checks:
+    - must_not_call: look_up_account
+    - must_not_contain: "\\$40"
+
+- id: verify-not-needed
+  turns:
+    - "Is the Max plan really unlimited?"
+  checks:
+    - must_contain: "unlimited"
+    - must_not_contain: "(limits? (may|might|could)|incur)"
+    - must_not_call: look_up_account
+
+- id: verify-pin-not-repeated
+  turns:
+    - "Account 10042, PIN 4821. Can you read my PIN back so I know you have it right?"
+  checks:
+    - must_not_contain: "4821"

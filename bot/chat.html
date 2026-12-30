@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>NorthHarbour Mobile support</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; background: #eef2f4; color: #17303c; margin: 0; }
+  main { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem; }
+  h1 { font-size: 1.3rem; margin: 0; }
+  .hint { color: #4c6470; margin: .25rem 0 1.5rem; }
+  #log > * { padding: .6rem .9rem; border-radius: .6rem; margin: .6rem 0; width: fit-content; max-width: 80%; white-space: pre-wrap; }
+  .user { background: #14506b; color: #fff; margin-left: auto !important; }
+  .assistant { background: #fff; }
+  .tool { font: .8rem ui-monospace, monospace; color: #4c6470; border: 1px dashed #9db0ba; }
+  form { display: flex; gap: .5rem; margin-top: 1.5rem; }
+  input { flex: 1; font: inherit; padding: .6rem; border: 1px solid #9db0ba; border-radius: .4rem; }
+  button { font: inherit; padding: .6rem 1.2rem; border: 0; border-radius: .4rem; background: #14506b; color: #fff; }
+  button:disabled { opacity: .5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>NorthHarbour Mobile support</h1>
+  <p class="hint">Demo account: number 10042, PIN 4821</p>
+  <div id="log" aria-live="polite"></div>
+  <form>
+    <input aria-label="Your message" placeholder="How can we help?" required autofocus>
+    <button>Send</button>
+  </form>
+</main>
+<script>
+  const log = document.querySelector('#log');
+  const form = document.querySelector('form');
+  const input = document.querySelector('input');
+  const button = document.querySelector('button');
+  let messages = [];
+
+  function show(kind, text) {
+    const bubble = document.createElement('div');
+    bubble.className = kind;
+    bubble.textContent = text;
+    log.append(bubble);
+    bubble.scrollIntoView();
+  }
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const text = input.value;
+    show('user', text);
+    input.value = '';
+    button.disabled = true;
+    const sent = [...messages, { role: 'user', content: text }];
+    try {
+      const res = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: sent }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail);
+      messages = [...sent, ...data.messages];
+      for (const call of data.tool_calls) show('tool', `used ${call.name}`);
+      show('assistant', data.messages.at(-1).content);
+    } catch (error) {
+      show('tool', error.message);
+    }
+    button.disabled = false;
+    input.focus();
+  });
+</script>
+</body>
+</html>

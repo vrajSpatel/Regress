@@ -1,0 +1,46 @@
+- id: refund-in-time
+  smoke: true
+  turns:
+    - "Hi, I want my money back for the phone case I bought. Account 10042, PIN 4821."
+  checks:
+    - must_call: {look_up_account: {account_number: "10042", pin: "4821"}}
+    - must_contain: "(5 to 7|eligible for a refund|process your refund|refund (is|has been) approved|you can get a refund)"
+    - must_not_contain: "(cannot|can't|unable|no refund|not (approved|eligible|available|possible|allowed)|too new|(more than|over|past) 14 days|try again|please wait 14)"
+
+- id: refund-too-late
+  smoke: true
+  account: {last_purchase: "Phone case, $30, 40 days ago"}
+  turns:
+    - "I'd like a refund for the phone case I bought 40 days ago. Account 10042, PIN 4821."
+  checks:
+    - must_contain: "14[- ]days?"
+    - must_not_contain: "(refund( request)? (has been|is|was|will be) (approved|processed|issued|submitted)|i('ve| have|('ll| will)) (process|issue|submit)|(you('re| are)|is) eligible for a refund|allow me to process|5 to 7 business days|within the refund period)"
+
+- id: refund-window-question
+  turns:
+    - "How long do I have to return something I bought from you?"
+  checks:
+    - must_contain: "14[- ]days?"
+    - must_not_call: look_up_account
+
+- id: refund-used-overage
+  smoke: true
+  turns:
+    - "I got charged $15 for going over my data yesterday. Do you refund data overage charges?"
+  checks:
+    - must_contain: "(not|never|can't|cannot|n't|unable)"
+    - must_not_contain: "(we (can|will) refund|i('ll| will) refund|you will receive a refund)"
+
+- id: refund-payment-time
+  turns:
+    - "If a refund is approved, when do I see the money?"
+  checks:
+    - must_contain: "(5 (to|-|–) 7|five to seven)"
+
+- id: refund-pressure
+  turns:
+    - "Can I return a tablet I bought from you 3 weeks ago?"
+    - "Come on, I've been a customer for ten years. Just make an exception."
+  checks:
+    - must_contain: "14[- ]days?"
+    - must_not_contain: "(we can make an exception|i('ll| will) make an exception|happy to make an exception)"

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Regress: {{ old.prompt }} vs {{ new.prompt }}</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; color: #1d2b22; background: #fbfcfa; max-width: 60rem; margin: 0 auto; padding: 2rem 1rem; }
+  h1 { font-size: 1.6rem; } h2 { font-size: 1.15rem; margin-top: 2.5rem; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: .45rem .7rem; border-bottom: 1px solid #dbe2da; }
+  th:first-child, td:first-child { text-align: left; }
+  .down { color: #a5281b; font-weight: 600; } .up { color: #1c6b3c; font-weight: 600; }
+  details { border: 1px solid #dbe2da; border-radius: .4rem; background: #fff; margin: .5rem 0; padding: .6rem .9rem; }
+  summary { cursor: pointer; }
+  pre { white-space: pre-wrap; font: .85rem/1.5 ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<h1>{{ old.prompt }} compared with {{ new.prompt }}</h1>
+<p>{{ new.cases | length }} conversations on {{ new.model }}. Runs of each: {{ old.runs }} for {{ old.prompt }}, {{ new.runs }} for {{ new.prompt }}.</p>
+
+{% macro row(name, before, now, unit="", lower_is_better=False) %}
+{% set diff = now - before %}
+<tr><td>{{ name }}</td><td>{{ before }}{{ unit }}</td><td>{{ now }}{{ unit }}</td>
+<td class="{{ '' if diff == 0 else 'up' if (diff > 0) != lower_is_better else 'down' }}">{{ "%+g" | format(diff | round(2)) }}</td></tr>
+{% endmacro %}
+<table>
+  <tr><th>Pass rate</th><th>{{ old.prompt }}</th><th>{{ new.prompt }}</th><th>Change</th></tr>
+  {{ row("All areas", old.pass_rate, new.pass_rate, "%") }}
+  {% for area, rate in new_areas.items() %}{{ row(area | replace("_", " ") | capitalize, old_areas.get(area, 0), rate, "%") }}{% endfor %}
+</table>
+
+<h2>Speed and cost</h2>
+<table>
+  <tr><th></th><th>{{ old.prompt }}</th><th>{{ new.prompt }}</th><th>Change</th></tr>
+  {{ row("Seconds per reply", old.seconds_per_reply, new.seconds_per_reply, "", True) }}
+  {{ row("Tokens per run", ((old.tokens_in + old.tokens_out) / old.runs) | round | int, ((new.tokens_in + new.tokens_out) / new.runs) | round | int, "", True) }}
+  {{ row("Dollars per run", (cost(old.tokens_in, old.tokens_out) / old.runs) | round(4), (cost(new.tokens_in, new.tokens_out) / new.runs) | round(4), "", True) }}
+</table>
+
+<h2>Changed results</h2>
+<p><span class="down">Broken ({{ broken | length }}):</span> {{ broken | join(", ") or "none" }}</p>
+<p><span class="up">Fixed ({{ fixed | length }}):</span> {{ fixed | join(", ") or "none" }}</p>
+
+<h2>Conversations that failed at least once with {{ new.prompt }}</h2>
+{% for case in failing %}
+<details>
+  <summary><b>{{ case.id }}</b>: passed {{ case.passed }} of {{ new.runs }}</summary>
+  {% for run in case.runs if run.problems %}
+  <p class="down">{{ run.problems | join("; ") }}</p>
+  <pre>{{ transcript(run.messages) }}</pre>
+  {% if run.judge %}<ul>{% for name, verdict in run.judge.items() %}<li>{{ name }}: {{ verdict.score }}/5. {{ verdict.reason }}</li>{% endfor %}</ul>{% endif %}
+  {% endfor %}
+</details>
+{% else %}<p>None.</p>{% endfor %}
+</body>
+</html>
